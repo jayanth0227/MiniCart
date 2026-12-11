@@ -1,0 +1,28 @@
+
+spring:
+  application:
+    name: product-service
+
+  data:
+    mongodb:
+      uri: ${MONGODB_URI}
+      database: minicart_products
+
+server:
+  port: 8081
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+
+  health:
+    mongo:
+      enabled: true
