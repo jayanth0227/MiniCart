@@ -1,6 +1,7 @@
 
 package com.minicart.cart.config;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -10,11 +11,13 @@ import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 @Configuration
 public class DynamoDBConfig {
 
+    @Value("${app.aws.region}")
+    private String awsRegion;
+
     @Bean
     public DynamoDbClient dynamoDbClient() {
-
         return DynamoDbClient.builder()
-                .region(Region.of("ap-south-2"))
+                .region(Region.of(awsRegion))
                 .build();
     }
 }
