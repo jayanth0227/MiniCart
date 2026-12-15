@@ -23,3 +23,10 @@ management:
       show-details: never
       probes:
         enabled: true
+
+logging:
+  level:
+    root: INFO
+    com.minicart: DEBUG
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%level] [%thread] %logger{36} - %msg%n"
