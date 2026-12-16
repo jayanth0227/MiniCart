@@ -18,6 +18,27 @@ jobs:
     name: Build and Test - ${{ matrix.service }}
     runs-on: ubuntu-latest
 
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      AUTH_DB_URL: jdbc:mysql://127.0.0.1:3306/minicart_auth
+      AUTH_DB_USERNAME: root
+      AUTH_DB_PASSWORD: root
+      DB_URL: jdbc:mysql://127.0.0.1:3306/minicart_orders
+      DB_USERNAME: root
+      DB_PASSWORD: root
+
     strategy:
       fail-fast: false
       matrix:
@@ -46,6 +67,11 @@ jobs:
 
       - name: Grant execute permission to Maven Wrapper
         run: chmod +x ./mvnw
+
+      - name: Create CI databases
+        run: |
+          docker exec "${{ job.services.mysql.id }}" mysql -uroot -proot -e "CREATE DATABASE IF NOT EXISTS minicart_auth;"
+          docker exec "${{ job.services.mysql.id }}" mysql -uroot -proot -e "CREATE DATABASE IF NOT EXISTS minicart_orders;"
 
       - name: Build and run tests
         run: ./mvnw --batch-mode --no-transfer-progress clean verify
