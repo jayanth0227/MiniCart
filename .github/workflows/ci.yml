@@ -1,3 +1,4 @@
+
 name: MiniCart CI
 
 on:
@@ -14,7 +15,7 @@ permissions:
 
 jobs:
   build:
-    name: Build and Test - ${{ matrix.service }}
+    name: Build, Test and Analyze - ${{ matrix.service }}
     runs-on: ubuntu-latest
 
     services:
@@ -41,12 +42,21 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        service:
-          - auth-service
-          - product-service
-          - cart-service
-          - order-service
-          - api-gateway
+        include:
+          - service: auth-service
+            sonar_project_key: jayanth0227_minicart_auth
+
+          - service: product-service
+            sonar_project_key: jayanth0227_minicart_product
+
+          - service: cart-service
+            sonar_project_key: jayanth0227_minicart_cart
+
+          - service: order-service
+            sonar_project_key: jayanth0227_minicart_order
+
+          - service: api-gateway
+            sonar_project_key: jayanth0227_minicart_gateway
 
     defaults:
       run:
@@ -55,6 +65,8 @@ jobs:
     steps:
       - name: Checkout source code
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
@@ -74,6 +86,17 @@ jobs:
 
       - name: Build, Test and Generate Coverage Reports
         run: ./mvnw --batch-mode --no-transfer-progress clean verify
+
+      - name: Run SonarCloud Analysis
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          ./mvnw --batch-mode --no-transfer-progress \
+            org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
+            -Dsonar.projectKey=${{ matrix.sonar_project_key }} \
+            -Dsonar.organization=jayanth0227 \
+            -Dsonar.host.url=https://sonarcloud.io \
+            -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml
 
       - name: Upload Test and JaCoCo Coverage Reports
         if: always()
