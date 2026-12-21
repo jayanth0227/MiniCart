@@ -96,6 +96,7 @@ jobs:
             -Dsonar.projectKey=${{ matrix.sonar_project_key }} \
             -Dsonar.organization=jayanth0227 \
             -Dsonar.host.url=https://sonarcloud.io \
+            -Dsonar.qualitygate.wait=true \
             -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml
 
       - name: Upload Test and JaCoCo Coverage Reports
