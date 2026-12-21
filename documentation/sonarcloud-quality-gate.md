@@ -288,27 +288,23 @@ Do not ignore a reported issue without understanding its impact.
 
 ## 7. GitHub Branch Protection
 
+GitHub branch protection is configured through the active repository ruleset **MiniCart Main Branch Protection**.
 
+The ruleset targets the `main` branch and includes:
 
-GitHub branch protection is intended to prevent unverified changes from being merged into `main`.
+- Require a pull request before merging.
+- Require all five microservice CI checks to pass:
+  - `Build, Test and Analyze - auth-service`
+  - `Build, Test and Analyze - product-service`
+  - `Build, Test and Analyze - cart-service`
+  - `Build, Test and Analyze - order-service`
+  - `Build, Test and Analyze - api-gateway`
+- Restrict deletion of the protected branch.
+- Block force pushes to the protected branch.
 
+The required CI checks ensure that all five services build, test, and complete their configured analysis workflow before changes can be merged into `main`.
 
-
-The recommended configuration is:
-
-
-
-- Require pull requests before merging.
-
-- Require the relevant CI checks to pass.
-
-- Prevent direct changes to the protected branch where appropriate.
-
-- Require review before merging, according to the repository collaboration policy.
-
-
-
-**Implementation status:** Branch protection and required status checks must be configured and verified separately in GitHub repository settings.
+**Note:** Pull-request-level SonarCloud Quality Gate enforcement is unavailable under the current Free plan. The required GitHub Actions checks provide the CI protection for pull requests.
 
 
 
