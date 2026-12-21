@@ -98,6 +98,22 @@ jobs:
             -Dsonar.host.url=https://sonarcloud.io \
             -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml
 
+      - name: Read Maven project version
+        id: project_version
+        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          VERSION=$(./mvnw --batch-mode --no-transfer-progress help:evaluate -Dexpression=project.version -q -DforceStdout)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Upload Application JAR
+        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.service }}-${{ steps.project_version.outputs.version }}-${{ github.sha }}
+          path: ${{ matrix.service }}/target/${{ matrix.service }}-*.jar
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Upload Test and JaCoCo Coverage Reports
         if: always()
         uses: actions/upload-artifact@v4
