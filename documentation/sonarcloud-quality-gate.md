@@ -1,294 +1,152 @@
 ﻿# MiniCart - SonarCloud Quality Gate
 
-
-
 ## 1. Purpose
 
-
-
 The purpose of the MiniCart Quality Gate is to maintain consistent code quality across all five microservices.
-
-
 
 It evaluates new code for:
 
 - Bugs and reliability issues
-
 - Security vulnerabilities
-
 - Maintainability issues
-
 - Code duplication
-
 - Test coverage
-
 - Security Hotspot reviews
-
-
 
 SonarCloud is integrated with GitHub Actions to automate code analysis and Quality Gate evaluation.
 
-
-
 ## 2. Quality Gate Configuration
-
-
 
 MiniCart currently uses the built-in **Sonar way** Quality Gate in SonarCloud.
 
-
-
-A dedicated custom Quality Gate could not be created and assigned to the five projects because the current SonarCloud Free plan does not support custom Quality Gate assignment.
-
-
-
-The five MiniCart SonarCloud projects use the default Quality Gate.
-
-
+All five MiniCart SonarCloud projects use this Quality Gate configuration.
 
 ### Quality Gate Conditions
 
-
-
 The following conditions were observed in the SonarCloud Sonar way configuration:
 
-
-
 | Metric | Expected condition |
-
 |---|---|
-
 | New Bugs | 0 |
-
 | New Vulnerabilities | 0 |
-
 | Maintainability Rating | A |
-
 | Reliability Rating | A |
-
 | Security Rating | A |
-
 | New Code Coverage | At least 80% |
-
 | Duplicated Lines on New Code | At most 3% |
-
 | Security Hotspots Reviewed | 100% |
-
-
 
 These conditions are evaluated by SonarCloud against the configured New Code period.
 
-
-
 ## 3. MiniCart Microservices
-
-
 
 The Quality Gate configuration applies to these five SonarCloud projects:
 
-
-
 | Microservice | SonarCloud Project Key |
-
 |---|---|
-
 | Auth Service | `jayanth0227_minicart_auth` |
-
 | Product Service | `jayanth0227_minicart_product` |
-
 | Cart Service | `jayanth0227_minicart_cart` |
-
 | Order Service | `jayanth0227_minicart_order` |
-
 | API Gateway | `jayanth0227_minicart_gateway` |
-
-
 
 Each service is analyzed independently through the GitHub Actions matrix workflow.
 
-
-
 ## 4. GitHub Actions Integration
-
-
 
 The workflow is maintained in:
 
-
-
 `.github/workflows/ci.yml`
-
-
 
 The pipeline performs these operations:
 
-
-
-1\. Checks out the source code.
-
-2\. Sets up JDK 21.
-
-3\. Starts the MySQL CI service.
-
-4\. Builds the selected microservice.
-
-5\. Executes unit tests.
-
-6\. Generates JaCoCo coverage reports.
-
-7\. Runs SonarCloud analysis.
-
-8\. Uploads test and coverage reports.
-
-
+1. Checks out the source code.
+2. Sets up JDK 21.
+3. Starts the MySQL CI service.
+4. Builds the selected microservice.
+5. Executes automated tests.
+6. Generates JaCoCo coverage reports.
+7. Runs SonarCloud analysis when the workflow event is a pull request or a push to `main`.
+8. Waits for the SonarCloud Quality Gate result.
+9. Uploads test and coverage reports.
 
 ### Quality Gate Waiting Behavior
 
-
-
-The workflow uses:
-
-
+The SonarCloud Maven analysis command includes:
 
 `-Dsonar.qualitygate.wait=true`
 
+This property makes the GitHub Actions analysis step wait for the Quality Gate result. If the Quality Gate fails, the analysis step fails.
 
-
-However, this property is enabled only for pushes to the `main` branch.
-
-
-
-The current workflow uses the following condition:
-
-
-
-```bash
-
-SONAR_QUALITY_GATE_WAIT=""
-
-
-
-if [ "$GITHUB_REF" = "refs/heads/main" ]; then
-
-&#x20; SONAR_QUALITY_GATE_WAIT="-Dsonar.qualitygate.wait=true"
-
-fi
-
-```
-
-
-
-This behavior is intentional because the current SonarCloud Free plan supports analysis of the main branch only.
-
-
+The SonarCloud analysis step is configured to run for pull requests and pushes to the `main` branch.
 
 | Event | Build and Tests | SonarCloud Analysis | Wait for Quality Gate |
-
 |---|---|---|---|
-
-| Feature branch push | Yes | Scanner step runs; branch analysis unsupported on Free plan | No |
-
-| Pull request to main | Yes | Scanner step runs; PR analysis unsupported on Free plan | No |
-
+| Feature branch push | Yes | No | No |
+| Pull request targeting main | Yes | Yes | Yes |
 | Push to main | Yes | Yes | Yes |
 
+### Pull Request Validation
 
+The Issue #42 implementation was validated through PR #46.
 
-A failed Quality Gate on the main branch causes the SonarCloud analysis step to fail in GitHub Actions.
+The PR completed successfully with all 15 checks passing, including:
 
+- Build and test checks for all five microservices.
+- SonarCloud analysis for all five microservices.
+- Successful Quality Gate results for all five SonarCloud projects.
 
-
-**Plan limitation:** Pull-request-level Quality Gate enforcement is not available with the current SonarCloud Free plan configuration.
-
-
+This confirms that the configured Quality Gate waiting behavior completed successfully during the PR validation run.
 
 ## 5. Quality Gate Pass and Fail Criteria
 
-
-
 ### Pass
 
-
-
 A Quality Gate passes when all configured conditions are satisfied.
-
-
 
 Examples:
 
 - No new bugs.
-
 - No new vulnerabilities.
-
 - New-code coverage is at least 80%.
-
 - Duplicated lines on new code do not exceed 3%.
-
 - Required ratings remain A.
-
 - All security hotspots are reviewed.
-
-
 
 ### Fail
 
-
-
 A Quality Gate fails when one or more configured conditions are not satisfied.
-
-
 
 Examples:
 
 - New-code coverage falls below 80%.
-
 - New vulnerabilities are introduced.
-
 - New bugs are detected.
-
 - New-code duplication exceeds 3%.
-
 - Required maintainability, reliability, or security ratings are not met.
 
-
+A failed Quality Gate causes the SonarCloud analysis step to fail in GitHub Actions.
 
 ## 6. Resolving Quality Gate Failures
 
-
-
 When a Quality Gate fails:
 
-
-
-1\. Open the corresponding SonarCloud project.
-
-2\. Navigate to the Issues section.
-
-3\. Review the newly detected issues.
-
-4\. Identify the affected files and code locations.
-
-5\. Fix bugs, vulnerabilities, and maintainability issues.
-
-6\. Add or improve unit tests when coverage is insufficient.
-
-7\. Reduce unnecessary code duplication.
-
-8\. Review any outstanding Security Hotspots.
-
-9\. Commit and push the corrections.
-
-10\. Allow GitHub Actions to execute the pipeline again.
-
-
+1. Open the corresponding SonarCloud project.
+2. Navigate to the Issues section.
+3. Review the newly detected issues.
+4. Identify the affected files and code locations.
+5. Fix bugs, vulnerabilities, and maintainability issues.
+6. Add or improve unit tests when coverage is insufficient.
+7. Reduce unnecessary code duplication.
+8. Review any outstanding Security Hotspots.
+9. Commit and push the corrections.
+10. Allow GitHub Actions to execute the pipeline again.
 
 Do not ignore a reported issue without understanding its impact.
 
-
-
 ## 7. GitHub Branch Protection
 
-GitHub branch protection is configured through the active repository ruleset **MiniCart Main Branch Protection**.
+GitHub repository protection is configured through the active repository ruleset **MiniCart Main Branch Protection**.
 
 The ruleset targets the `main` branch and includes:
 
@@ -302,59 +160,32 @@ The ruleset targets the `main` branch and includes:
 - Restrict deletion of the protected branch.
 - Block force pushes to the protected branch.
 
-The required CI checks ensure that all five services build, test, and complete their configured analysis workflow before changes can be merged into `main`.
+The required GitHub Actions checks validate the build, tests, and configured analysis workflow for all five services before changes can be merged into `main`.
 
-**Note:** Pull-request-level SonarCloud Quality Gate enforcement is unavailable under the current Free plan. The required GitHub Actions checks provide the CI protection for pull requests.
+The repository also has a separate update-restriction ruleset to control who can update the protected branch.
 
+## 8. Current SonarCloud Configuration Notes
 
+The current MiniCart setup:
 
-## 8. Current SonarCloud Limitations
+- Uses the built-in Sonar way Quality Gate.
+- Analyzes all five microservices independently.
+- Runs SonarCloud analysis for pull requests targeting `main`.
+- Waits for the Quality Gate result in both cases.
+- Does not run SonarCloud analysis for ordinary feature branch pushes.
 
-
-
-The current SonarCloud Free plan has the following limitations for MiniCart:
-
-
-
-- Only main-branch analysis is covered by the current plan.
-
-- Feature branches are not analyzed.
-
-- Pull-request-level Quality Gate status cannot be enforced through the current configuration.
-
-- Custom Quality Gate assignment is not available.
-
-
-
-The built-in Sonar way Quality Gate is used as the current alternative.
-
-
-
-These limitations should be reconsidered if the SonarCloud subscription changes.
-
-
+Any future changes to the SonarCloud subscription, project settings, or Quality Gate configuration should be reflected in this document after verification.
 
 ## 9. Conclusion
 
-
-
 SonarCloud Quality Gate integration provides an automated quality-control mechanism for MiniCart.
-
-
 
 The current setup combines:
 
 - GitHub Actions for CI automation.
-
-- JUnit 5 and Mockito for unit testing.
-
+- JUnit 5 and Mockito for automated testing.
 - JaCoCo for code coverage reporting.
-
 - SonarCloud for static code analysis and Quality Gate evaluation.
-
-
+- GitHub repository rulesets for pull request and branch protection.
 
 The objective is to maintain reliable, secure, and maintainable code across all five microservices.
-
-
-
