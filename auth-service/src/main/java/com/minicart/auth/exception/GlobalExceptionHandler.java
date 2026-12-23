@@ -1,16 +1,16 @@
 
 package com.minicart.auth.exception;
 
-import jakarta.servlet.http.HttpServletRequest;
+import java.time.LocalDateTime;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
-import org.springframework.web.bind.MethodArgumentNotValidException;
-import org.springframework.http.converter.HttpMessageNotReadableException;
 
-import java.time.LocalDateTime;
+import jakarta.servlet.http.HttpServletRequest;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -97,4 +97,24 @@ public class GlobalExceptionHandler {
 
         return ResponseEntity.status(status).body(response);
     }
+    
+    @ExceptionHandler(ConflictException.class)
+    public ResponseEntity<ErrorResponse> handleConflictException(ConflictException exception, HttpServletRequest request){
+    	
+    	ErrorResponse errorResponse = new ErrorResponse(
+    			
+    			LocalDateTime.now(),
+    			HttpStatus.CONFLICT.value(),
+    			"Conflict",
+    			exception.getMessage(),
+    			request.getRequestURI()
+    			
+    		);
+    	
+    	return ResponseEntity
+    			.status(HttpStatus.CONFLICT)
+    			.body(errorResponse);
+    	
+    }
+    
 }
