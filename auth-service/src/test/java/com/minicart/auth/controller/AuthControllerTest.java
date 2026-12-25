@@ -19,7 +19,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
+import com.minicart.auth.dto.request.LoginRequest;
 import com.minicart.auth.dto.request.RegisterRequest;
+import com.minicart.auth.dto.response.LoginResponse;
 import com.minicart.auth.dto.response.RegisterResponse;
 import com.minicart.auth.service.UserService;
 
@@ -32,12 +34,13 @@ class AuthControllerTest {
     @InjectMocks
     private AuthController authController;
 
-    private RegisterRequest request;
-    private RegisterResponse response;
+    private RegisterRequest registerRequest;
+    private RegisterResponse registerResponse;
 
     @BeforeEach
     void setUp() {
-        request = new RegisterRequest(
+
+        registerRequest = new RegisterRequest(
                 "Jayanth",
                 "Sai",
                 "jayanth@example.com",
@@ -45,7 +48,7 @@ class AuthControllerTest {
                 "Password@123"
         );
 
-        response = new RegisterResponse(
+        registerResponse = new RegisterResponse(
                 1L,
                 "Jayanth",
                 "Sai",
@@ -56,29 +59,87 @@ class AuthControllerTest {
         );
     }
 
+    // Registration Tests
+
     @Test
     void shouldRegisterUserAndReturnCreatedStatus() {
 
-        when(userService.registerUser(request)).thenReturn(response);
+        when(userService.registerUser(registerRequest))
+                .thenReturn(registerResponse);
 
         ResponseEntity<RegisterResponse> result =
-                authController.registerUser(request);
+                authController.registerUser(registerRequest);
 
         assertEquals(HttpStatus.CREATED, result.getStatusCode());
-        assertSame(response, result.getBody());
+        assertSame(registerResponse, result.getBody());
 
-        verify(userService).registerUser(request);
+        verify(userService).registerUser(registerRequest);
     }
 
     @Test
     void shouldReturnRegisterResponseFromService() {
 
-        when(userService.registerUser(request)).thenReturn(response);
+        when(userService.registerUser(registerRequest))
+                .thenReturn(registerResponse);
 
         ResponseEntity<RegisterResponse> result =
-                authController.registerUser(request);
+                authController.registerUser(registerRequest);
 
-        assertEquals(response.id(), result.getBody().id());
-        assertEquals(response.email(), result.getBody().email());
+        assertEquals(registerResponse.id(), result.getBody().id());
+        assertEquals(registerResponse.email(), result.getBody().email());
+    }
+
+    // Login Tests
+
+    @Test
+    void shouldLoginUserAndReturnOkStatus() {
+
+        LoginRequest loginRequest = new LoginRequest(
+                "jayanth@example.com",
+                "Password@123"
+        );
+
+        LoginResponse loginResponse = new LoginResponse(
+                "sample-jwt-token",
+                "Bearer",
+                86400000L,
+                "Login successful"
+        );
+
+        when(userService.loginUser(loginRequest))
+                .thenReturn(loginResponse);
+
+        ResponseEntity<LoginResponse> result =
+                authController.loginUser(loginRequest);
+
+        assertEquals(HttpStatus.OK, result.getStatusCode());
+        assertSame(loginResponse, result.getBody());
+
+        verify(userService).loginUser(loginRequest);
+    }
+
+    @Test
+    void shouldReturnLoginResponseFromService() {
+
+        LoginRequest loginRequest = new LoginRequest(
+                "jayanth123",
+                "Password@123"
+        );
+
+        LoginResponse loginResponse = new LoginResponse(
+                "sample-jwt-token",
+                "Bearer",
+                86400000L,
+                "Login successful"
+        );
+
+        when(userService.loginUser(loginRequest))
+                .thenReturn(loginResponse);
+
+        ResponseEntity<LoginResponse> result =
+                authController.loginUser(loginRequest);
+
+        assertEquals("Bearer", result.getBody().tokenType());
+        assertEquals("Login successful", result.getBody().message());
     }
 }
