@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.DefaultSecurityFilterChain;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.web.cors.CorsConfigurationSource;
 
 class SecurityConfigTest {
 
@@ -22,6 +23,8 @@ class SecurityConfigTest {
 
 		SecurityConfig securityConfig = new SecurityConfig(jwtFilter);
 
+		CorsConfigurationSource corsConfigurationSource = mock(CorsConfigurationSource.class);
+
 		HttpSecurity http = mock(HttpSecurity.class, RETURNS_DEEP_STUBS);
 
 		when(http.csrf(any())).thenReturn(http);
@@ -30,8 +33,9 @@ class SecurityConfigTest {
 		when(http.exceptionHandling(any())).thenReturn(http);
 		when(http.addFilterBefore(any(), any())).thenReturn(http);
 		when(http.build()).thenReturn(mock(DefaultSecurityFilterChain.class));
+		when(http.cors(any())).thenReturn(http);
 
-		SecurityFilterChain filterChain = securityConfig.securityFilterChain(http);
+		SecurityFilterChain filterChain = securityConfig.securityFilterChain(http, corsConfigurationSource);
 
 		assertNotNull(filterChain);
 

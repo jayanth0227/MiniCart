@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.never;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
@@ -16,97 +17,90 @@ import com.minicart.auth.service.JwtService;
 
 class JwtServiceTest {
 
-    private JwtService jwtService;
-    private User user;
+	private JwtService jwtService;
+	private User user;
 
-    private static final String SECRET =
-            Base64.getEncoder().encodeToString(
-                    "01234567890123456789012345678901"
-                            .getBytes(StandardCharsets.UTF_8)
-            );
+	private static final String SECRET = Base64.getEncoder()
+			.encodeToString("01234567890123456789012345678901".getBytes(StandardCharsets.UTF_8));
 
-    @BeforeEach
-    void setUp() {
+	@BeforeEach
+	void setUp() {
 
-        jwtService = new JwtService(SECRET, 86400000L);
+		jwtService = new JwtService(SECRET, 86400000L);
 
-        user = new User();
-        user.setId(1L);
-        user.setUsername("jayanth_test");
-        user.setEmail("jayanth@example.com");
-    }
+		user = new User();
+		user.setId(1L);
+		user.setUsername("jayanth_test");
+		user.setEmail("jayanth@example.com");
+	}
 
-    @Test
-    void generateTokenShouldReturnValidToken() {
+	@Test
+	void generateTokenShouldReturnValidToken() {
 
-        String token = jwtService.generateToken(user);
+		String token = jwtService.generateToken(user);
 
-        assertNotNull(token);
-        assertFalse(token.isBlank());
-    }
+		assertNotNull(token);
+		assertFalse(token.isBlank());
+	}
 
-    @Test
-    void extractUsernameShouldReturnCorrectUsername() {
+	@Test
+	void extractUsernameShouldReturnCorrectUsername() {
 
-        String token = jwtService.generateToken(user);
+		String token = jwtService.generateToken(user);
 
-        String username = jwtService.extractUsername(token);
+		String username = jwtService.extractUsername(token);
 
-        assertEquals("jayanth_test", username);
-    }
+		assertEquals("jayanth_test", username);
+	}
 
-    @Test
-    void isTokenValidShouldReturnTrueForValidUser() {
+	@Test
+	void isTokenValidShouldReturnTrueForValidUser() {
 
-        String token = jwtService.generateToken(user);
+		String token = jwtService.generateToken(user);
 
-        boolean result = jwtService.isTokenValid(token, user);
+		boolean result = jwtService.isTokenValid(token, user);
 
-        assertTrue(result);
-    }
+		assertTrue(result);
+	}
 
-    @Test
-    void isTokenValidShouldReturnTrueForCorrectUsername() {
+	@Test
+	void isTokenValidShouldReturnTrueForCorrectUsername() {
 
-        String token = jwtService.generateToken(user);
+		String token = jwtService.generateToken(user);
 
-        boolean result =
-                jwtService.isTokenValid(token, "jayanth_test");
+		boolean result = jwtService.isTokenValid(token, "jayanth_test");
 
-        assertTrue(result);
-    }
+		assertTrue(result);
+	}
 
-    @Test
-    void isTokenValidShouldReturnFalseForDifferentUsername() {
+	@Test
+	void isTokenValidShouldReturnFalseForDifferentUsername() {
 
-        String token = jwtService.generateToken(user);
+		String token = jwtService.generateToken(user);
 
-        boolean result =
-                jwtService.isTokenValid(token, "unknown_user");
+		boolean result = jwtService.isTokenValid(token, "unknown_user");
 
-        assertFalse(result);
-    }
+		assertFalse(result);
+	}
 
-    @Test
-    void isTokenValidShouldReturnFalseForInvalidToken() {
+	@Test
+	void isTokenValidShouldReturnFalseForInvalidToken() {
 
-        boolean result =
-                jwtService.isTokenValid("invalid.token.value", "jayanth_test");
+		boolean result = jwtService.isTokenValid("invalid.token.value", "jayanth_test");
 
-        assertFalse(result);
-    }
+		assertFalse(result);
+	}
 
-    @Test
-    void isTokenValidShouldReturnFalseForExpiredToken() {
+	@Test
+	void isTokenValidShouldReturnFalseForExpiredToken() {
 
-        JwtService expiredJwtService =
-                new JwtService(SECRET, -1000L);
+		JwtService expiredJwtService = new JwtService(SECRET, -1000L);
 
-        String token = expiredJwtService.generateToken(user);
+		String token = expiredJwtService.generateToken(user);
 
-        boolean result =
-                expiredJwtService.isTokenValid(token, "jayanth_test");
+		boolean result = expiredJwtService.isTokenValid(token, "jayanth_test");
 
-        assertFalse(result);
-    }
+		assertFalse(result);
+	}
+
 }
