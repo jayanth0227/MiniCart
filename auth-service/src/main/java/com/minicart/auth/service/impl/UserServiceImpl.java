@@ -8,6 +8,7 @@ import com.minicart.auth.dto.request.RegisterRequest;
 import com.minicart.auth.dto.response.LoginResponse;
 import com.minicart.auth.dto.response.RegisterResponse;
 import com.minicart.auth.entity.User;
+import com.minicart.auth.entity.UserRole;
 import com.minicart.auth.exception.ConflictException;
 import com.minicart.auth.exception.UnauthorizedException;
 import com.minicart.auth.repository.UserRepository;
@@ -47,6 +48,7 @@ public class UserServiceImpl implements UserService {
 
 		// Store the encoded password, never the plain-text password.
 		user.setPasswordHash(passwordEncoder.encode(request.password()));
+		user.setRole(UserRole.USER);
 
 		User savedUser = userRepository.save(user);
 

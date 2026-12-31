@@ -1,4 +1,3 @@
-
 package com.minicart.auth.service;
 
 import java.util.Date;
@@ -31,8 +30,15 @@ public class JwtService {
 		Date now = new Date();
 		Date expiryDate = new Date(now.getTime() + expiration);
 
-		return Jwts.builder().subject(user.getUsername()).claim("userId", user.getId()).claim("email", user.getEmail())
-				.issuedAt(now).expiration(expiryDate).signWith(signingKey).compact();
+		return Jwts.builder()
+				.subject(user.getUsername())
+				.claim("userId", user.getId())
+				.claim("email", user.getEmail())
+				.claim("roles", java.util.List.of(user.getRole().name()))
+				.issuedAt(now)
+				.expiration(expiryDate)
+				.signWith(signingKey)
+				.compact();
 	}
 
 	public String extractUsername(String token) {

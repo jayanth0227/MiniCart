@@ -626,43 +626,122 @@ Example routing:
 
 
 
-\## 13. Authentication and Authorization
 
+## 13. Authentication and Authorization
 
+MiniCart uses JWT-based authentication and Role-Based Access Control (RBAC) to secure protected API endpoints.
 
-MiniCart will use JWT-based authentication.
+### 13.1 Authentication
 
+Auth Service is responsible for user registration and authentication.
 
+Authentication standards:
 
-Standards:
+- Users must register before accessing protected resources.
+- Passwords must be hashed using BCrypt before storage.
+- Users authenticate using their username and password.
+- Successful login generates a signed JWT access token.
+- Protected API requests must include the JWT token in the Authorization header.
+- Invalid, tampered or expired tokens must be rejected.
+- Authentication is stateless; server-side HTTP sessions are not used.
 
-
-
-\- Auth Service handles user authentication.
-
-\- Passwords must be hashed using BCrypt before storage.
-
-\- Authenticated requests must carry a Bearer token.
-
-\- Protected endpoints must validate the token.
-
-\- Role-based authorization must be applied where required.
-
-\- Sensitive information must never be included in API responses.
-
-\- Invalid or expired tokens must be rejected.
-
-
-
-Example header:
-
-
+Example Authorization header:
 
 `Authorization: Bearer <access-token>`
 
+### 13.2 User Roles
 
+MiniCart currently supports the following roles:
 
-Customer and Admin permissions must be enforced by backend services, not only by frontend UI restrictions.
+| Role | Description |
+|---|---|
+| USER | Standard registered customer |
+| ADMIN | Administrator with elevated permissions |
+
+Role assignment rules:
+
+- Public registration automatically assigns the USER role.
+- Users cannot assign or modify their own roles through public registration.
+- ADMIN role assignment must be performed through a trusted administrative process.
+- Roles are stored in the user database using string-based enum values.
+
+### 13.3 JWT Claims
+
+The JWT access token contains the following claims:
+
+| Claim | Description |
+|---|---|
+| sub | Username |
+| userId | Unique user identifier |
+| email | Registered email address |
+| roles | Assigned user roles |
+| iat | Token issued time |
+| exp | Token expiration time |
+
+Example JWT payload:
+
+```json
+{
+  "sub": "jayanth",
+  "userId": 1,
+  "email": "user@example.com",
+  "roles": ["USER"],
+  "iat": 1790000000,
+  "exp": 1790003600
+}
+```
+
+The example values are illustrative.
+
+### 13.4 Role-Based Authorization
+
+Spring Security is used to enforce authorization rules.
+
+- Authenticated users must have valid authentication before accessing protected endpoints.
+- Role-based restrictions can be applied at endpoint or method level.
+- Method-level authorization is enabled using Spring Security method security.
+- Authorities are loaded from the persisted user role.
+- The backend must enforce authorization independently of frontend restrictions.
+
+Example method-level authorization:
+
+```java
+@PreAuthorize("hasRole('ADMIN')")
+public String adminOnlyOperation() {
+    return "Admin Access Granted";
+}
+```
+
+### 13.5 Current Auth Service Endpoint Access
+
+| Endpoint | Access |
+|---|---|
+| POST /api/v1/auth/register | Public |
+| POST /api/v1/auth/login | Public |
+| GET /actuator/health | Public |
+| GET /api/v1/auth/me | Authenticated USER or ADMIN |
+
+The `/me` endpoint requires an authenticated user with USER or ADMIN role.
+
+Additional ADMIN-only business endpoints can be protected as they are introduced.
+
+### 13.6 Authentication and Authorization Responses
+
+| HTTP Status | Scenario |
+|---|---|
+| 200 OK | Authentication or authorization successful |
+| 201 Created | User registration successful |
+| 401 Unauthorized | Missing, invalid or expired authentication token |
+| 403 Forbidden | Authenticated user does not have the required role |
+
+### 13.7 Security Responsibilities
+
+- JWT signing secrets must be stored outside source control.
+- Passwords and JWT secrets must never be exposed in API responses or logs.
+- Tokens must be transmitted securely over HTTPS in production.
+- User roles must be validated on the backend.
+- Role changes must be reflected in the persisted user data and subsequent authentication checks.
+
 
 
 
