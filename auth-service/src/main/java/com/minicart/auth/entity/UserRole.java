@@ -1,4 +1,4 @@
-﻿package com.minicart.auth.entity;
+package com.minicart.auth.entity;
 
 public enum UserRole {
     USER,
