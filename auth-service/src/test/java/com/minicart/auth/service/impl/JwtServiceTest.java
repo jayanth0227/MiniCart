@@ -4,10 +4,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.never;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
+import java.util.List;
+
+import javax.crypto.SecretKey;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -15,6 +17,9 @@ import org.junit.jupiter.api.Test;
 import com.minicart.auth.entity.User;
 import com.minicart.auth.entity.UserRole;
 import com.minicart.auth.service.JwtService;
+
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.security.Keys;
 
 class JwtServiceTest {
 
@@ -35,7 +40,6 @@ class JwtServiceTest {
 		user.setEmail("jayanth@example.com");
 		user.setRole(UserRole.USER);
 	}
-
 
 	@Test
 	void generateTokenShouldReturnValidToken() {
@@ -104,6 +108,31 @@ class JwtServiceTest {
 		boolean result = expiredJwtService.isTokenValid(token, "jayanth_test");
 
 		assertFalse(result);
+	}
+
+	@Test
+	void generateTokenShouldContainUserRoleClaim() {
+
+		String token = jwtService.generateToken(user);
+
+		SecretKey key = Keys.hmacShaKeyFor(Base64.getDecoder().decode(SECRET));
+
+		List<?> roles = Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload().get("roles",
+				List.class);
+
+		assertNotNull(roles);
+		assertTrue(roles.contains("USER"));
+	}
+
+	@Test
+	void isTokenValidShouldReturnFalseForMalformedToken() {
+
+	    boolean result = jwtService.isTokenValid(
+	            "this-is-not-a-valid-jwt",
+	            "jayanth_test"
+	    );
+
+	    assertFalse(result);
 	}
 
 }

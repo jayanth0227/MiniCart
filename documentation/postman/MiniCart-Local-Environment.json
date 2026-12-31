@@ -1,0 +1,33 @@
+
+{
+  "id": "minicart-local-auth-environment",
+  "name": "MiniCart Local Environment",
+  "values": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8083",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "authToken",
+      "value": "",
+      "type": "secret",
+      "enabled": true
+    },
+    {
+      "key": "testEmail",
+      "value": "jayanth@example.com",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "testUsername",
+      "value": "jayanth123",
+      "type": "default",
+      "enabled": true
+    }
+  ],
+  "_postman_variable_scope": "environment",
+  "_postman_exported_using": "Postman"
+}
