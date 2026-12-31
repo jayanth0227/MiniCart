@@ -1,9 +1,14 @@
 
 package com.minicart.auth.service.impl;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.assertj.core.api.Assertions.registerCustomDateFormat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
@@ -21,6 +26,7 @@ import com.minicart.auth.dto.request.RegisterRequest;
 import com.minicart.auth.dto.response.LoginResponse;
 import com.minicart.auth.dto.response.RegisterResponse;
 import com.minicart.auth.entity.User;
+import com.minicart.auth.entity.UserRole;
 import com.minicart.auth.exception.ConflictException;
 import com.minicart.auth.exception.UnauthorizedException;
 import com.minicart.auth.repository.UserRepository;
@@ -29,243 +35,247 @@ import com.minicart.auth.service.JwtService;
 @ExtendWith(MockitoExtension.class)
 class UserServiceImplTest {
 
-    @Mock
-    private UserRepository userRepository;
+	@Mock
+	private UserRepository userRepository;
 
-    @Mock
-    private PasswordEncoder passwordEncoder;
+	@Mock
+	private PasswordEncoder passwordEncoder;
 
-    @Mock
-    private JwtService jwtService;
+	@Mock
+	private JwtService jwtService;
 
-    @InjectMocks
-    private UserServiceImpl userService;
-
-    private RegisterRequest createRequest() {
-        return new RegisterRequest(
-                "Jayanth",
-                "Sai",
-                "jayanth@example.com",
-                "jayanth123",
-                "Password@123"
-        );
-    }
+	@InjectMocks
+	private UserServiceImpl userService;
 
-    private User createUser() {
-        User user = new User();
-        user.setId(1L);
-        user.setFirstName("Jayanth");
-        user.setLastName("Sai");
-        user.setEmail("jayanth@example.com");
-        user.setUsername("jayanth123");
-        user.setPasswordHash("encodedPassword");
-        return user;
-    }
+	private RegisterRequest createRequest() {
+		return new RegisterRequest("Jayanth", "Sai", "jayanth@example.com", "jayanth123", "Password@123");
+	}
 
-    // Registration tests
+	private User createUser() {
+		User user = new User();
+		user.setId(1L);
+		user.setFirstName("Jayanth");
+		user.setLastName("Sai");
+		user.setEmail("jayanth@example.com");
+		user.setUsername("jayanth123");
+		user.setPasswordHash("encodedPassword");
+		return user;
+	}
 
-    @Test
-    void shouldRegisterUserSuccessfully() {
+	// Registration tests
 
-        RegisterRequest request = createRequest();
+	@Test
+	void shouldRegisterUserSuccessfully() {
 
-        when(userRepository.existsByEmail(request.email())).thenReturn(false);
-        when(userRepository.existsByUsername(request.username())).thenReturn(false);
-        when(passwordEncoder.encode(request.password())).thenReturn("encodedPassword");
+		RegisterRequest request = createRequest();
 
-        when(userRepository.save(any(User.class))).thenAnswer(invocation -> {
-            User user = invocation.getArgument(0);
-            user.setId(1L);
-            user.setCreatedAt(LocalDateTime.now());
-            user.setUpdatedAt(LocalDateTime.now());
-            return user;
-        });
+		when(userRepository.existsByEmail(request.email())).thenReturn(false);
+		when(userRepository.existsByUsername(request.username())).thenReturn(false);
+		when(passwordEncoder.encode(request.password())).thenReturn("encodedPassword");
 
-        RegisterResponse response = userService.registerUser(request);
+		when(userRepository.save(any(User.class))).thenAnswer(invocation -> {
+			User user = invocation.getArgument(0);
+			user.setId(1L);
+			user.setCreatedAt(LocalDateTime.now());
+			user.setUpdatedAt(LocalDateTime.now());
+			return user;
+		});
 
-        assertEquals(1L, response.id());
-        assertEquals(request.firstName(), response.firstName());
-        assertEquals(request.lastName(), response.lastName());
-        assertEquals(request.email(), response.email());
-        assertEquals(request.username(), response.username());
-        assertEquals("User registered successfully", response.message());
+		RegisterResponse response = userService.registerUser(request);
 
-        verify(userRepository).save(any(User.class));
-        verify(passwordEncoder).encode(request.password());
-    }
+		assertEquals(1L, response.id());
+		assertEquals(request.firstName(), response.firstName());
+		assertEquals(request.lastName(), response.lastName());
+		assertEquals(request.email(), response.email());
+		assertEquals(request.username(), response.username());
+		assertEquals("User registered successfully", response.message());
 
-    @Test
-    void shouldThrowExceptionWhenEmailAlreadyExists() {
+		verify(userRepository).save(any(User.class));
+		verify(passwordEncoder).encode(request.password());
+	}
 
-        RegisterRequest request = createRequest();
+	@Test
+	void shouldThrowExceptionWhenEmailAlreadyExists() {
 
-        when(userRepository.existsByEmail(request.email())).thenReturn(true);
+		RegisterRequest request = createRequest();
 
-        assertThrows(
-                ConflictException.class,
-                () -> userService.registerUser(request)
-        );
+		when(userRepository.existsByEmail(request.email())).thenReturn(true);
 
-        verify(userRepository, never()).save(any(User.class));
-    }
+		assertThrows(ConflictException.class, () -> userService.registerUser(request));
 
-    @Test
-    void shouldThrowExceptionWhenUsernameAlreadyExists() {
+		verify(userRepository, never()).save(any(User.class));
+	}
 
-        RegisterRequest request = createRequest();
+	@Test
+	void shouldThrowExceptionWhenUsernameAlreadyExists() {
 
-        when(userRepository.existsByEmail(request.email())).thenReturn(false);
-        when(userRepository.existsByUsername(request.username())).thenReturn(true);
+		RegisterRequest request = createRequest();
 
-        assertThrows(
-                ConflictException.class,
-                () -> userService.registerUser(request)
-        );
+		when(userRepository.existsByEmail(request.email())).thenReturn(false);
+		when(userRepository.existsByUsername(request.username())).thenReturn(true);
 
-        verify(userRepository, never()).save(any(User.class));
-    }
+		assertThrows(ConflictException.class, () -> userService.registerUser(request));
 
-    @Test
-    void shouldEncodePasswordBeforeSavingUser() {
+		verify(userRepository, never()).save(any(User.class));
+	}
 
-        RegisterRequest request = createRequest();
+	@Test
+	void shouldEncodePasswordBeforeSavingUser() {
 
-        when(userRepository.existsByEmail(request.email())).thenReturn(false);
-        when(userRepository.existsByUsername(request.username())).thenReturn(false);
-        when(passwordEncoder.encode(request.password())).thenReturn("encodedPassword");
+		RegisterRequest request = createRequest();
 
-        when(userRepository.save(any(User.class))).thenAnswer(invocation -> {
-            User user = invocation.getArgument(0);
-            user.setId(1L);
-            user.setCreatedAt(LocalDateTime.now());
-            return user;
-        });
+		when(userRepository.existsByEmail(request.email())).thenReturn(false);
+		when(userRepository.existsByUsername(request.username())).thenReturn(false);
+		when(passwordEncoder.encode(request.password())).thenReturn("encodedPassword");
 
-        userService.registerUser(request);
+		when(userRepository.save(any(User.class))).thenAnswer(invocation -> {
+			User user = invocation.getArgument(0);
+			user.setId(1L);
+			user.setCreatedAt(LocalDateTime.now());
+			return user;
+		});
 
-        ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
+		userService.registerUser(request);
 
-        verify(userRepository).save(userCaptor.capture());
+		ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
 
-        User savedUser = userCaptor.getValue();
+		verify(userRepository).save(userCaptor.capture());
 
-        assertEquals("encodedPassword", savedUser.getPasswordHash());
-        assertEquals(request.email(), savedUser.getEmail());
+		User savedUser = userCaptor.getValue();
 
-        verify(passwordEncoder).encode(request.password());
-    }
+		assertEquals("encodedPassword", savedUser.getPasswordHash());
+		assertEquals(request.email(), savedUser.getEmail());
 
-    // Login tests
+		verify(passwordEncoder).encode(request.password());
+	}
 
-    @Test
-    void shouldLoginUserSuccessfullyWithEmail() {
+	// Login tests
 
-        LoginRequest request = new LoginRequest(
-                "jayanth@example.com",
-                "Password@123"
-        );
+	@Test
+	void shouldLoginUserSuccessfullyWithEmail() {
 
-        User user = createUser();
+		LoginRequest request = new LoginRequest("jayanth@example.com", "Password@123");
 
-        when(userRepository.findByEmail(request.emailOrUsername()))
-                .thenReturn(Optional.of(user));
+		User user = createUser();
 
-        when(passwordEncoder.matches(
-                request.password(),
-                user.getPasswordHash()
-        )).thenReturn(true);
+		when(userRepository.findByEmail(request.emailOrUsername())).thenReturn(Optional.of(user));
 
-        when(jwtService.generateToken(user)).thenReturn("mock-jwt-token");
+		when(passwordEncoder.matches(request.password(), user.getPasswordHash())).thenReturn(true);
 
-        LoginResponse response = userService.loginUser(request);
+		when(jwtService.generateToken(user)).thenReturn("mock-jwt-token");
 
-        assertEquals("mock-jwt-token", response.accessToken());
-        assertEquals("Bearer", response.tokenType());
-        assertEquals(86400000L, response.expiresIn());
-        assertEquals("Login successful", response.message());
+		LoginResponse response = userService.loginUser(request);
 
-        verify(jwtService).generateToken(user);
-    }
+		assertEquals("mock-jwt-token", response.accessToken());
+		assertEquals("Bearer", response.tokenType());
+		assertEquals(86400000L, response.expiresIn());
+		assertEquals("Login successful", response.message());
 
-    @Test
-    void shouldLoginUserSuccessfullyWithUsername() {
+		verify(jwtService).generateToken(user);
+	}
 
-        LoginRequest request = new LoginRequest(
-                "jayanth123",
-                "Password@123"
-        );
+	@Test
+	void shouldLoginUserSuccessfullyWithUsername() {
 
-        User user = createUser();
+		LoginRequest request = new LoginRequest("jayanth123", "Password@123");
 
-        when(userRepository.findByEmail(request.emailOrUsername()))
-                .thenReturn(Optional.empty());
+		User user = createUser();
 
-        when(userRepository.findByUsername(request.emailOrUsername()))
-                .thenReturn(Optional.of(user));
+		when(userRepository.findByEmail(request.emailOrUsername())).thenReturn(Optional.empty());
 
-        when(passwordEncoder.matches(
-                request.password(),
-                user.getPasswordHash()
-        )).thenReturn(true);
+		when(userRepository.findByUsername(request.emailOrUsername())).thenReturn(Optional.of(user));
 
-        when(jwtService.generateToken(user)).thenReturn("mock-jwt-token");
+		when(passwordEncoder.matches(request.password(), user.getPasswordHash())).thenReturn(true);
 
-        LoginResponse response = userService.loginUser(request);
+		when(jwtService.generateToken(user)).thenReturn("mock-jwt-token");
 
-        assertEquals("mock-jwt-token", response.accessToken());
-        assertEquals("Bearer", response.tokenType());
-        assertEquals("Login successful", response.message());
+		LoginResponse response = userService.loginUser(request);
 
-        verify(userRepository).findByUsername(request.emailOrUsername());
-        verify(jwtService).generateToken(user);
-    }
+		assertEquals("mock-jwt-token", response.accessToken());
+		assertEquals("Bearer", response.tokenType());
+		assertEquals("Login successful", response.message());
 
-    @Test
-    void shouldThrowExceptionWhenUserDoesNotExist() {
+		verify(userRepository).findByUsername(request.emailOrUsername());
+		verify(jwtService).generateToken(user);
+	}
 
-        LoginRequest request = new LoginRequest(
-                "unknown@example.com",
-                "Password@123"
-        );
+	@Test
+	void shouldThrowExceptionWhenUserDoesNotExist() {
 
-        when(userRepository.findByEmail(request.emailOrUsername()))
-                .thenReturn(Optional.empty());
+		LoginRequest request = new LoginRequest("unknown@example.com", "Password@123");
 
-        when(userRepository.findByUsername(request.emailOrUsername()))
-                .thenReturn(Optional.empty());
+		when(userRepository.findByEmail(request.emailOrUsername())).thenReturn(Optional.empty());
 
-        assertThrows(
-                UnauthorizedException.class,
-                () -> userService.loginUser(request)
-        );
+		when(userRepository.findByUsername(request.emailOrUsername())).thenReturn(Optional.empty());
 
-        verify(passwordEncoder, never()).matches(any(), any());
-        verify(jwtService, never()).generateToken(any());
-    }
+		assertThrows(UnauthorizedException.class, () -> userService.loginUser(request));
 
-    @Test
-    void shouldThrowExceptionWhenPasswordIsIncorrect() {
+		verify(passwordEncoder, never()).matches(any(), any());
+		verify(jwtService, never()).generateToken(any());
+	}
 
-        LoginRequest request = new LoginRequest(
-                "jayanth@example.com",
-                "WrongPassword"
-        );
+	@Test
+	void shouldThrowExceptionWhenPasswordIsIncorrect() {
 
-        User user = createUser();
+		LoginRequest request = new LoginRequest("jayanth@example.com", "WrongPassword");
 
-        when(userRepository.findByEmail(request.emailOrUsername()))
-                .thenReturn(Optional.of(user));
+		User user = createUser();
 
-        when(passwordEncoder.matches(
-                request.password(),
-                user.getPasswordHash()
-        )).thenReturn(false);
+		when(userRepository.findByEmail(request.emailOrUsername())).thenReturn(Optional.of(user));
 
-        assertThrows(
-                UnauthorizedException.class,
-                () -> userService.loginUser(request)
-        );
+		when(passwordEncoder.matches(request.password(), user.getPasswordHash())).thenReturn(false);
 
-        verify(jwtService, never()).generateToken(any());
-    }
+		assertThrows(UnauthorizedException.class, () -> userService.loginUser(request));
+
+		verify(jwtService, never()).generateToken(any());
+	}
+
+	@Test
+	void shouldAssignDefaultUserRoleDuringRegistration() {
+
+		RegisterRequest request = createRequest();
+
+		when(userRepository.existsByEmail(request.email())).thenReturn(false);
+		when(userRepository.existsByUsername(request.username())).thenReturn(false);
+		when(passwordEncoder.encode(request.password())).thenReturn("encodedPassword");
+
+		when(userRepository.save(any(User.class))).thenAnswer(invocation -> {
+			User user = invocation.getArgument(0);
+			user.setId(1L);
+			return user;
+		});
+
+		userService.registerUser(request);
+
+		ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
+
+		verify(userRepository).save(userCaptor.capture());
+
+		assertEquals(UserRole.USER, userCaptor.getValue().getRole());
+	}
+
+	@Test
+	void shouldReturnCorrectMessgeWhenEmailAlreadtExists() {
+
+		RegisterRequest request = createRequest();
+
+		when(userRepository.existsByEmail(request.email())).thenReturn(true);
+
+		ConflictException exception = assertThrows(ConflictException.class, () -> userService.registerUser(request));
+		assertEquals("Email is already registered", exception.getMessage());
+		verify(userRepository, never()).save(any(User.class));
+	}
+
+	@Test
+	void shouldReturnCorrectMessageWhenUsernameAlreadyExists() {
+
+		RegisterRequest request = createRequest();
+
+		when(userRepository.existsByEmail(request.email())).thenReturn(false);
+		when(userRepository.existsByUsername(request.username())).thenReturn(true);
+
+		ConflictException exception = assertThrows(ConflictException.class, () -> userService.registerUser(request));
+		assertEquals("Username is already taken", exception.getMessage());
+		verify(userRepository, never()).save(any(User.class));
+	}
 }
