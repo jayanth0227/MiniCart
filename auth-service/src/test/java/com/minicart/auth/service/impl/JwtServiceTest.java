@@ -13,6 +13,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import com.minicart.auth.entity.User;
+import com.minicart.auth.entity.UserRole;
 import com.minicart.auth.service.JwtService;
 
 class JwtServiceTest {
@@ -32,7 +33,9 @@ class JwtServiceTest {
 		user.setId(1L);
 		user.setUsername("jayanth_test");
 		user.setEmail("jayanth@example.com");
+		user.setRole(UserRole.USER);
 	}
+
 
 	@Test
 	void generateTokenShouldReturnValidToken() {
